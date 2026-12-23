@@ -1,7 +1,6 @@
 """Orthogonal validation for the smina docking protocol.
 
-Two cheap, local, no-retrain checks that answer the reviewer question "are your
-docking scores trustworthy?":
+Two cheap, local, no-retrain checks of docking-score reliability::
 
   Task A (reproducibility): re-dock the benchmark's aggregate-top-5 candidates
       under three different smina seeds and check (i) per-molecule score std and
@@ -36,9 +35,11 @@ from medchem_agent.tools import docking                 # noqa: E402
 TARGETS = ["EGFR", "CDK2", "ABL1", "BRAF", "VEGFR2", "SRC", "DDR1", "CDK16"]
 METHODS = ["agent", "random", "greedy", "llm_blind", "ga", "gated_ga"]
 BENCH_FILES = [
-    "results/benchmark.json",
-    "results/benchmark_new.json",
-    "results/benchmark_s345.json",
+    "results/benchmark_v2.json",
+    "results/benchmark_v2_new.json",
+    "results/benchmark_v2_s345.json",
+    "results/benchmark_v2_newtargets_s012.json",
+    "results/benchmark_v2_newtargets_s345.json",
 ]
 REDOCK_SEEDS = [42, 1234, 9999]
 TOP_K = 5

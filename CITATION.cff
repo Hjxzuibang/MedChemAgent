@@ -1,22 +1,46 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "Metric alignment in multi-objective hit-to-lead optimization: a closed-loop large language model agent"
+title: "MedChemAgent: A closed-loop large language model agent for target-aware multi-objective molecular optimization with metric-aligned evaluation"
 type: software
 license: MIT
-version: 0.1.0
+version: 0.2.0
+date-released: 2026-12-23
 authors:
-  - given-names: Jiaxin
-    family-names: Hu
-    affiliation: "School of Advanced Interdisciplinary Sciences (SAIS), University of Chinese Academy of Sciences (UCAS), Beijing, China; State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
-    orcid: "https://orcid.org/0009-0004-2536-7375"
-    email: "hujiaxin21@mails.ucas.ac.cn"
-  - given-names: Limeng
-    family-names: Tian
-    affiliation: "School of Aerospace Engineering, Tsinghua University, Beijing, China"
-    orcid: "https://orcid.org/0009-0001-7596-6892"
-    email: "tlm24@mails.tsinghua.edu.cn"
+  - given-names: Wentao
+    family-names: Cui
+    affiliation: "Beijing Life Science Academy, Beijing, China"
+    orcid: "https://orcid.org/0000-0002-1404-3971"
+    email: "cuiwt@blsa.com.cn"
+  - given-names: Shuo
+    family-names: Yang
+    affiliation: "State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
+    email: "y871273114@163.com"
+  - given-names: Xiaoning
+    family-names: Qi
+    affiliation: "State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
+    orcid: "https://orcid.org/0000-0003-3447-2842"
+    email: "qixiaoning@ioz.ac.cn"
+  - given-names: Haoran
+    family-names: Wang
+    affiliation: "State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
+    orcid: "https://orcid.org/0009-0004-2899-3910"
+    email: "wanghaoran231@mails.ucas.ac.cn"
+  - given-names: Huanhuan
+    family-names: Wu
+    affiliation: "State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
+    orcid: "https://orcid.org/0009-0000-5736-8170"
+    email: "wuhuanhuan23@mails.ucas.ac.cn"
+  - given-names: Houxin
+    family-names: He
+    affiliation: "Institute of Automation, Chinese Academy of Sciences, Beijing, China"
+    email: "hehouxin2024@ia.ac.cn"
   - given-names: Chen
     family-names: Fang
-    affiliation: "College of Electronic Engineering, National University of Defense Technology, Hefei, 230031, China"
+    affiliation: "State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
     orcid: "https://orcid.org/0009-0001-6382-1960"
     email: "fangchen23@ioz.ac.cn"
+  - given-names: Jiaxin
+    family-names: Hu
+    affiliation: "State Key Laboratory of Organ Regeneration and Reconstruction, Institute of Zoology, Chinese Academy of Sciences, Beijing, China"
+    orcid: "https://orcid.org/0009-0004-2536-7375"
+    email: "hujiaxin21@mails.ucas.ac.cn"

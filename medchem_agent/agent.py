@@ -138,8 +138,10 @@ class MedChemAgent:
             return json.dumps([{"title": d["title"], "abstract": d["abstract"][:400]} for d in docs])
         return json.dumps({"error": f"unknown tool {name}"})
 
-    def propose(self, n: int = 5, max_tool_steps: int = 6):
+    def propose(self, n: int = 5, max_tool_steps: int = None):
         """Ask the LLM for n proposals, allowing tool calls (score/search)."""
+        if max_tool_steps is None:
+            max_tool_steps = config.get("agent", "max_tool_steps", default=6)
         user = self._build_user_prompt(n)
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT + ("\n\n## Literature context\n" + self._literature if self._literature else "")},
@@ -169,7 +171,15 @@ class MedChemAgent:
                     return [p.get("smiles", "") for p in data["proposals"]]
                 # fallback: try to find SMILES in the raw text
                 return re.findall(r"[A-Za-z0-9@+\-\[\]\(\)=#/.\\]{3,}", msg.content or "")[:n]
-        return []
+        # Tool budget exhausted: ask once for the final JSON without tools so that
+        # models that keep calling tools still produce proposals.
+        messages.append({"role": "user", "content": "Return the final proposal JSON object now, without further tool calls."})
+        resp = llm.chat(messages)
+        text = resp.choices[0].message.content or ""
+        data = _extract_json(text)
+        if data and "proposals" in data:
+            return [p.get("smiles", "") for p in data["proposals"]][:n]
+        return re.findall(r"[A-Za-z0-9@+\-\[\]\(\)=#/.\\]{3,}", text)[:n]
 
     def _build_user_prompt(self, n: int) -> str:
         lines = [

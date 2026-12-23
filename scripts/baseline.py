@@ -147,17 +147,35 @@ def llm_blind_propose(target_meta: dict, hit: str, n: int) -> list:
     user = (f"Target: {target_meta['name']} (co-crystal ligand: {target_meta['drug']}).\n"
             f"Starting hit SMILES: {hit}\n"
             f"Propose {n} chemically valid analogs and return them as JSON.")
-    resp = llm.chat([
+    messages = [
         {"role": "system", "content": LLM_BLIND_SYSTEM},
         {"role": "user", "content": user},
-    ])
-    text = resp.choices[0].message.content or ""
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        import re
-        m = re.search(r"\{.*\}", text, re.DOTALL)
-        data = json.loads(m.group(0)) if m else {}
+    ]
+    # The model occasionally truncates mid-JSON (observed on DDR1/CDK16); retry
+    # once on a parse failure before giving up. Note llm.chat() already retries
+    # transient network/gateway errors internally (up to 6x with backoff, worst
+    # case ~18 min) -- looping *that* again here would stack multiplicatively,
+    # so this outer retry is capped at 2 total attempts, only for JSON parsing
+    # failures (a different failure mode than what llm.chat()'s retry covers).
+    data = None
+    for attempt in range(2):
+        resp = llm.chat(messages)
+        text = resp.choices[0].message.content or ""
+        try:
+            data = json.loads(text)
+            break
+        except json.JSONDecodeError:
+            import re
+            m = re.search(r"\{.*\}", text, re.DOTALL)
+            try:
+                data = json.loads(m.group(0)) if m else None
+                if data is not None:
+                    break
+            except json.JSONDecodeError:
+                data = None
+    if data is None:
+        print("  [llm_blind] giving up after 2 attempts: could not parse JSON response")
+        data = {}
     return [p.get("smiles", "") for p in data.get("proposals", [])][:n]
 
 

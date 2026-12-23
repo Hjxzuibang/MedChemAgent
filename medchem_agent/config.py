@@ -1,4 +1,5 @@
 """Load project configuration from config.yaml."""
+import os
 from pathlib import Path
 
 import yaml
@@ -17,7 +18,8 @@ def resolve_path(p):
 def load_config(path=None) -> dict:
     global _CONFIG
     if _CONFIG is None:
-        p = Path(path) if path else ROOT / "config.yaml"
+        env_path = os.environ.get("MEDCHEM_CONFIG")
+        p = Path(path) if path else (Path(env_path) if env_path else ROOT / "config.yaml")
         with open(p, "r") as f:
             _CONFIG = yaml.safe_load(f)
     return _CONFIG

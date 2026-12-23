@@ -97,7 +97,7 @@ def main():
                 print(f"  {m:10s} {mt['n']:3d} {mt['agg']:7.3f} {dg:>11s} "
                       f"{mt['hypervolume']:8.3f} {mt['diversity']:6.3f}", flush=True)
 
-    out = Path(args.out) if args.out else ROOT / "results" / "benchmark.json"
+    out = Path(args.out) if args.out else ROOT / "results" / "benchmark_v2.json"
     if not out.is_absolute():
         out = ROOT / out
     out.parent.mkdir(parents=True, exist_ok=True)

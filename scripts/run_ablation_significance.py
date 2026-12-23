@@ -36,18 +36,32 @@ def mean_sd(values):
     return f"{arr.mean():.4f}+/-{sd:.4f}"
 
 
+def rank_biserial(statistic, n1, n2):
+    """Rank-biserial correlation from a Mann-Whitney U statistic (see
+    run_significance.py). r > 0 means full-agent values tend to exceed the
+    ablation's values."""
+    if n1 == 0 or n2 == 0:
+        return None
+    return 2.0 * statistic / (n1 * n2) - 1.0
+
+
 def comparison_cell(full_values, ablation_values):
     """Format one independent-sample one-sided Mann-Whitney comparison."""
     prefix = (f"n={len(full_values)}/{len(ablation_values)}; "
               f"{mean_sd(full_values)} vs {mean_sd(ablation_values)}")
     if len(full_values) == 0 or len(ablation_values) == 0:
-        return f"{prefix}; U=NA; p=NA", None
+        return f"{prefix}; U=NA; p=NA; r=NA", None, None
     with warnings.catch_warnings():
         # scipy can warn about ties/exact-method selection; the result remains valid.
         warnings.simplefilter("ignore", RuntimeWarning)
         result = mannwhitneyu(full_values, ablation_values, alternative="greater")
     star = " *" if result.pvalue < 0.05 else ""
-    return f"{prefix}; U={result.statistic:.2f}; p={result.pvalue:.4g}{star}", result.pvalue
+    r = rank_biserial(result.statistic, len(full_values), len(ablation_values))
+    return (
+        f"{prefix}; U={result.statistic:.2f}; p={result.pvalue:.4g}{star}; r={r:+.2f}",
+        result.pvalue,
+        r,
+    )
 
 
 def build_report(doc):
@@ -57,8 +71,13 @@ def build_report(doc):
         "Ablation: full agent vs single-component ablations (best_agg)",
         "One-sided Mann-Whitney U tests; hypothesis: full's best aggregate is higher.",
         "Observations are completed repeats; values are mean+/-sample SD.",
-        "Cell format: n(full/ablation); full mean+/-SD vs ablation mean+/-SD; U; p.",
+        "Cell format: n(full/ablation); full mean+/-SD vs ablation mean+/-SD; U; p; r.",
         "* p < 0.05 (unadjusted one-sided p value).",
+        "r = rank-biserial correlation (effect size, independent of n); "
+        "r>0 means full agent values tend to exceed the ablation's values.",
+        "With n=6 per group r only takes discrete values in steps of 1/18 "
+        "(including the extremes +/-1.00 at full separation); read it as a "
+        "directional effect-size indicator, not a precise point estimate.",
         "",
         f"Input: results/ablation.json (repeats={repeats}).",
         "",
@@ -81,10 +100,10 @@ def build_report(doc):
             abl_vals = results.get(target, {}).get(ablation, {}).get("best_agg", [])
             full_vals = [float(v) for v in full_vals if v is not None]
             abl_vals = [float(v) for v in abl_vals if v is not None]
-            cell, pvalue = comparison_cell(full_vals, abl_vals)
+            cell, pvalue, r = comparison_cell(full_vals, abl_vals)
             rows.append((target, cell))
             if pvalue is not None and pvalue < 0.05:
-                significant.append((target, ablation, pvalue))
+                significant.append((target, ablation, pvalue, r))
         widths = [len(h) for h in headers]
         for target, cell in rows:
             widths[0] = max(widths[0], len(target))
@@ -99,8 +118,8 @@ def build_report(doc):
     lines.append("Full agent significantly superior (unadjusted p < 0.05):")
     if significant:
         lines.extend(
-            f"- ({target}, best_agg, {ablation}): p={pvalue:.4g}"
-            for target, ablation, pvalue in significant
+            f"- ({target}, best_agg, {ablation}): p={pvalue:.4g}; r={r:+.2f}"
+            for target, ablation, pvalue, r in significant
         )
     else:
         lines.append("- None")

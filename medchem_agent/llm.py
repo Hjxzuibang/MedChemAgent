@@ -57,12 +57,15 @@ def chat(messages, model=None, temperature=None, max_tokens=None,
     """
     cfg = config.load_config()["llm"]
     client = get_client()
+    chosen_model = model or cfg["model"]
     kwargs = dict(
-        model=model or cfg["model"],
+        model=chosen_model,
         messages=messages,
-        temperature=temperature if temperature is not None else cfg.get("temperature", 0.7),
         max_tokens=max_tokens or cfg.get("max_tokens", 3000),
     )
+    # Some gateway models (e.g. Claude) reject non-default temperature values.
+    if not str(chosen_model).lower().startswith("claude"):
+        kwargs["temperature"] = temperature if temperature is not None else cfg.get("temperature", 0.7)
     if tools:
         kwargs["tools"] = tools
         kwargs["tool_choice"] = tool_choice

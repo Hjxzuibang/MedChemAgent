@@ -23,9 +23,9 @@ METRICS = (
     ("dock_gated", "less"),
 )
 DEFAULT_INPUTS = (
-    "results/benchmark.json",
-    "results/benchmark_new.json",
-    "results/benchmark_s345.json",
+    "results/benchmark_v2.json",
+    "results/benchmark_v2_new.json",
+    "results/benchmark_v2_s345.json",
 )
 
 
@@ -100,6 +100,18 @@ def mean_sd(values):
     return f"{values.mean():.4f}+/-{sd:.4f}"
 
 
+def rank_biserial(statistic, n1, n2):
+    """Rank-biserial correlation from a Mann-Whitney U statistic.
+
+    r = 2U/(n1*n2) - 1, in [-1, 1]. Sign follows the order of the arguments
+    passed to mannwhitneyu (agent, baseline): r > 0 means agent values tend to
+    be larger. Effect-size companion to the p-value, independent of n.
+    """
+    if n1 == 0 or n2 == 0:
+        return None
+    return 2.0 * statistic / (n1 * n2) - 1.0
+
+
 def comparison_cell(agent_values, baseline_values, alternative):
     """Format one independent-sample one-sided Mann-Whitney comparison."""
     prefix = (
@@ -107,13 +119,18 @@ def comparison_cell(agent_values, baseline_values, alternative):
         f"{mean_sd(agent_values)} vs {mean_sd(baseline_values)}"
     )
     if len(agent_values) == 0 or len(baseline_values) == 0:
-        return f"{prefix}; U=NA; p=NA", None
+        return f"{prefix}; U=NA; p=NA; r=NA", None, None
     with warnings.catch_warnings():
         # scipy can warn about ties/exact-method selection; the calculation remains valid.
         warnings.simplefilter("ignore", RuntimeWarning)
         result = mannwhitneyu(agent_values, baseline_values, alternative=alternative)
     star = " *" if result.pvalue < 0.05 else ""
-    return f"{prefix}; U={result.statistic:.2f}; p={result.pvalue:.4g}{star}", result.pvalue
+    r = rank_biserial(result.statistic, len(agent_values), len(baseline_values))
+    return (
+        f"{prefix}; U={result.statistic:.2f}; p={result.pvalue:.4g}{star}; r={r:+.2f}",
+        result.pvalue,
+        r,
+    )
 
 
 def build_report(records, notes):
@@ -121,8 +138,13 @@ def build_report(records, notes):
         "Agent vs baseline: one-sided Mann-Whitney U tests",
         "Observations are completed seeds; values are mean+/-sample SD.",
         "Directions: agg/hypervolume/diversity agent > baseline; dock_gated agent < baseline.",
-        "Cell format: n(agent/baseline); agent mean+/-SD vs baseline mean+/-SD; U; p.",
+        "Cell format: n(agent/baseline); agent mean+/-SD vs baseline mean+/-SD; U; p; r.",
         "* p < 0.05 (unadjusted one-sided p value).",
+        "r = rank-biserial correlation (effect size, independent of n); "
+        "r>0 means agent values tend to exceed baseline values for the tested direction.",
+        "With n=6 per group r only takes discrete values in steps of 1/18 "
+        "(including the extremes +/-1.00 at full separation); read it as a "
+        "directional effect-size indicator, not a precise point estimate.",
         "",
         "Inputs and completeness:",
     ]
@@ -151,10 +173,10 @@ def build_report(records, notes):
             for metric, alternative in METRICS:
                 agent_values = values_for(records, target, "agent", metric)
                 baseline_values = values_for(records, target, baseline, metric)
-                cell, pvalue = comparison_cell(agent_values, baseline_values, alternative)
+                cell, pvalue, r = comparison_cell(agent_values, baseline_values, alternative)
                 row.append(cell)
                 if pvalue is not None and pvalue < 0.05:
-                    significant.append((target, metric, baseline, pvalue))
+                    significant.append((target, metric, baseline, pvalue, r))
             rows.append(row)
         widths = [len(header) for header in headers]
         for row in rows:
@@ -168,8 +190,8 @@ def build_report(records, notes):
     lines.append("Agent significantly superior (unadjusted p < 0.05):")
     if significant:
         lines.extend(
-            f"- ({target}, {metric}, {baseline}): p={pvalue:.4g}"
-            for target, metric, baseline, pvalue in significant
+            f"- ({target}, {metric}, {baseline}): p={pvalue:.4g}; r={r:+.2f}"
+            for target, metric, baseline, pvalue, r in significant
         )
     else:
         lines.append("- None")
